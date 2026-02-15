@@ -1,5 +1,6 @@
-from typing import List
-from peewee import Model, CharField, IntegerField, SqliteDatabase, BooleanField, ForeignKeyField
+from peewee import Model, CharField, IntegerField, SqliteDatabase, BooleanField, ForeignKeyField, FloatField
+from datetime import datetime, timezone
+from peewee import DateTimeField
 
 db = SqliteDatabase("database.db")
 
@@ -20,7 +21,8 @@ class Store(BaseModel):
 class Deal(BaseModel):
     dealID = CharField(unique=True)
     internalName = CharField()
-    salePrice = CharField()
-    normalPrice = CharField()
-    dealRating = CharField()
+    salePrice = FloatField()
+    normalPrice = FloatField()
+    dealRating = FloatField()
     store = ForeignKeyField(Store, backref='deals')
+    last_updated = DateTimeField(default=lambda: datetime.now(timezone.utc))

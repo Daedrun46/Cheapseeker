@@ -1,4 +1,3 @@
-from typing import List, Dict
 from orm import put_stores, put_deals
 import requests
 
@@ -10,7 +9,12 @@ def sync_stores():
     """
     Синхронизирует все магазины и сохраняет их в БД.
     """
-    request = requests.get(f"{BASE_URL}/stores")
+    try:
+        request = requests.get(f"{BASE_URL}/stores", timeout=10)
+        request.raise_for_status()
+    except requests.RequestException as e:
+        print("Ошибка при получении магазинов:", e)
+        return []
     for store in request.json():
         put_stores(store['storeName'], store['storeID'])
     return request.json()
@@ -24,7 +28,7 @@ def sync_deals(store_id: str):
         "storeID": store_id,
         "onSale": 1
     }
-    response = requests.get(f"{BASE_URL}/deals", params=params)
+    response = requests.get(f"{BASE_URL}/deals", params=params, timeout=10)
     response.raise_for_status()
 
     deals = response.json()
@@ -32,9 +36,9 @@ def sync_deals(store_id: str):
         put_deals(
             dealID=deal['dealID'],
             internalName=deal['title'],
-            salePrice=deal['salePrice'],
-            normalPrice=deal['normalPrice'],
-            dealRating=deal['dealRating'],
+            salePrice=float(deal['salePrice']),
+            normalPrice=float(deal['normalPrice']),
+            dealRating=float(deal['dealRating']),
             store_id=store_id
         )
     return deals

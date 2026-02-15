@@ -1,8 +1,5 @@
-import os
-from sqlalchemy.exc import IntegrityError
 from models import Store, db, User, Deal
-import requests
-
+from datetime import datetime, timezone
 
 def init_db():
     """
@@ -26,47 +23,41 @@ def put_stores(name: str, store_id: int):
 
     return store
 
-def get_store():
-    ...
-
 
 def get_stores_list():
     return [ {"storeName": store.name, "storeID": store.external_id }for store in Store.select() ]
 
-def get_deals_by_store(store_id: str) -> list[dict]:
-    deals_list = []
-    store = Store.get(Store.external_id == store_id)
-    for deal in store.deals:  # теперь это работает
-        deals_list.append({
-            "title": deal.internalName,
-            "dealID": deal.dealID,
-            "salePrice": deal.salePrice,
-            "normalPrice": deal.normalPrice,
-            "dealRating": deal.dealRating,
-            "url": f"https://www.cheapshark.com/redirect?dealID={deal.dealID}"
-        })
-    return deals_list
-
 def put_deals(dealID, internalName, salePrice, normalPrice, dealRating, store_id):
-    store = Store.get(Store.external_id == store_id)
+    store = Store.get_or_none(Store.external_id == store_id)
+    if not store:
+        raise ValueError(f"Магазин с id {store_id} не найден в БД")
+
     deal, created = Deal.get_or_create(
         dealID=dealID,
         defaults={
             "internalName": internalName,
-            "salePrice": salePrice,
-            "normalPrice": normalPrice,
-            "dealRating": dealRating,
-            "store": store
+            "salePrice": float(salePrice),
+            "normalPrice": float(normalPrice),
+            "dealRating": float(dealRating),
+            "store": store,
+            "last_updated": datetime.now(timezone.utc)
         }
     )
 
     if not created:
-        # обновляем данные, если изменились
-        deal.internalName = internalName
-        deal.salePrice = salePrice
-        deal.normalPrice = normalPrice
-        deal.dealRating = dealRating
-        deal.store = store
-        deal.save()
+        updated = False
+        for field, value in {
+            "internalName": internalName,
+            "salePrice": float(salePrice),
+            "normalPrice": float(normalPrice),
+            "dealRating": float(dealRating),
+            "store": store
+        }.items():
+            if getattr(deal, field) != value:
+                setattr(deal, field, value)
+                updated = True
+        if updated:
+            deal.last_updated = datetime.now(timezone.utc)
+            deal.save()
 
     return deal
