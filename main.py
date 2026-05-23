@@ -249,8 +249,10 @@ def free_deals(message):
     cache_deals_for_user(user_id, free_list)
     send_deals_page(user_id)
 
-
-
+@bot.message_handler(func=lambda call: True, content_types=['text'])
+def handle_all_text(call):
+    user_id = call.from_user.id
+    bot.send_message(user_id, f"К сожалению я вас не понимаю. \n{load_text('info')}")
 # ------------------ Callback для кнопок пагинации ------------------
 
 @bot.callback_query_handler(func=lambda call: True)
